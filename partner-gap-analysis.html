@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partner Implementation Gap Analysis — Abridge PX</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ── RESET & BASE ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --red:    #EA2C00;
+  --blue:   #76A8F4;
+  --warm:   #EEE6DD;
+  --beige:  #F7F2ED;
+  --divider:#D5CBC0;
+  --muted:  #B0A89F;
+  --dark:   #534D46;
+  --white:  #FFFFFF;
+  --black:  #000000;
+  --gap-bg: #FEF0EC;
+  --gap-fg: #EA2C00;
+  --ok-bg:  #E8F5E9;
+  --ok-fg:  #2E7D32;
+  --part-bg:#FFF8E1;
+  --part-fg:#F57F17;
+  --na-bg:  #F5F5F5;
+  --na-fg:  #9E9E9E;
+}
+body { font-family: 'Manrope', sans-serif; background: var(--beige); color: var(--black); font-size: 13px; line-height: 1.5; min-height: 100vh; }
+
+/* ── TOP NAV ── */
+.nav { background: var(--white); border-bottom: 1px solid var(--divider); position: sticky; top: 0; z-index: 100; display: flex; align-items: stretch; }
+.nav-brand { display: flex; align-items: center; gap: 12px; padding: 0 24px; border-right: 1px solid var(--divider); flex-shrink: 0; }
+.nav-brand .accent { width: 4px; height: 32px; background: var(--red); border-radius: 2px; }
+.nav-brand-text { display: flex; flex-direction: column; }
+.nav-brand-title { font-size: 13px; font-weight: 700; line-height: 1.2; }
+.nav-brand-sub { font-size: 10px; color: var(--muted); font-weight: 500; }
+.nav-tabs { display: flex; align-items: stretch; flex: 1; padding: 0 8px; }
+.nav-tab { display: flex; align-items: center; gap: 6px; padding: 0 16px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; transition: color .15s, border-color .15s; white-space: nowrap; }
+.nav-tab:hover { color: var(--dark); }
+.nav-tab.active { color: var(--red); border-bottom-color: var(--red); }
+.nav-tab .count { background: var(--warm); color: var(--dark); font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 10px; }
+.nav-tab.active .count { background: var(--gap-bg); color: var(--red); }
+.nav-actions { display: flex; align-items: center; gap: 8px; padding: 0 16px; border-left: 1px solid var(--divider); flex-shrink: 0; }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 4px; font-family: 'Manrope', sans-serif; font-size: 11px; font-weight: 700; cursor: pointer; border: none; transition: background .15s; }
+.btn-ghost { background: transparent; color: var(--dark); border: 1px solid var(--divider); }
+.btn-ghost:hover { background: var(--warm); }
+.btn-primary { background: var(--red); color: var(--white); }
+.btn-primary:hover { background: #c72500; }
+
+/* ── LAYOUT ── */
+.view { display: none; padding: 24px 28px 48px; }
+.view.active { display: block; }
+
+/* ── KPI STRIP ── */
+.kpi-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 24px; }
+.kpi { background: var(--white); border-radius: 6px; padding: 16px 20px; border-top: 3px solid var(--divider); }
+.kpi.alert { border-top-color: var(--red); }
+.kpi.warn  { border-top-color: #F9A825; }
+.kpi.ok    { border-top-color: var(--blue); }
+.kpi-num { font-size: 32px; font-weight: 800; line-height: 1; margin-bottom: 4px; }
+.kpi.alert .kpi-num { color: var(--red); }
+.kpi.warn  .kpi-num { color: #F9A825; }
+.kpi.ok    .kpi-num { color: var(--blue); }
+.kpi-label { font-size: 11px; font-weight: 600; color: var(--dark); }
+.kpi-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+/* ── PANELS ── */
+.panel { background: var(--white); border-radius: 6px; border: 1px solid var(--divider); margin-bottom: 20px; overflow: hidden; }
+.panel-header { padding: 16px 20px 14px; border-bottom: 1px solid var(--divider); display: flex; justify-content: space-between; align-items: flex-start; }
+.panel-title { font-size: 13px; font-weight: 700; }
+.panel-sub { font-size: 11px; color: var(--dark); font-style: italic; margin-top: 2px; }
+.panel-body { padding: 20px; }
+
+/* ── BAR CHART ── */
+.bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.bar-name { width: 210px; font-size: 11px; font-weight: 600; text-align: right; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-rank { font-size: 10px; font-weight: 400; color: var(--muted); margin-left: 3px; }
+.bar-track { flex: 1; height: 20px; background: var(--beige); border-radius: 3px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 3px; display: flex; align-items: center; padding: 0 8px; font-size: 10px; font-weight: 800; color: var(--white); transition: width .4s cubic-bezier(.4,0,.2,1); white-space: nowrap; }
+.bar-val { font-size: 11px; font-weight: 700; width: 28px; text-align: right; flex-shrink: 0; }
+.bar-months { font-size: 10px; color: var(--muted); width: 40px; flex-shrink: 0; }
+
+/* ── HEATMAP ── */
+.hm-scroll { overflow-x: auto; }
+.hm-table { border-collapse: collapse; width: 100%; }
+.hm-table th { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; background: var(--dark); color: var(--white); padding: 8px 6px; white-space: nowrap; text-align: center; }
+.hm-table th.sticky-col { text-align: left; position: sticky; left: 0; z-index: 2; background: var(--dark); min-width: 180px; }
+.hm-table th.tier1 { background: #3a3530; }
+.hm-table th.tier2 { background: #4a4540; }
+.hm-table th.tier3 { background: #5a5550; }
+.hm-table td { font-size: 11px; padding: 7px 8px; border-bottom: 1px solid var(--beige); text-align: center; font-weight: 700; }
+.hm-table td.sticky-col { position: sticky; left: 0; background: var(--white); z-index: 1; text-align: left; font-size: 11px; font-weight: 700; padding: 7px 12px; min-width: 180px; border-right: 1px solid var(--divider); }
+.hm-table tr:hover td { background: var(--beige); }
+.hm-table tr:hover td.sticky-col { background: var(--beige); }
+.cell-yes { background: var(--ok-bg); color: var(--ok-fg); }
+.cell-no { background: var(--gap-bg); color: var(--gap-fg); }
+.cell-partial { background: var(--part-bg); color: var(--part-fg); }
+.cell-na { background: var(--na-bg); color: var(--na-fg); }
+.hm-gap-badge { display: inline-block; background: var(--gap-bg); color: var(--red); font-size: 10px; font-weight: 800; padding: 1px 7px; border-radius: 10px; }
+
+/* ── PRIORITY TABLE ── */
+.pt-table { width: 100%; border-collapse: collapse; }
+.pt-table th { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; background: var(--dark); color: var(--white); padding: 10px 14px; text-align: left; white-space: nowrap; }
+.pt-table td { font-size: 12px; padding: 10px 14px; border-bottom: 1px solid var(--beige); vertical-align: top; }
+.pt-table tr:hover td { background: var(--beige); }
+.pt-rank { color: var(--muted); font-weight: 700; font-size: 11px; }
+.pt-partner { font-weight: 700; }
+.pt-arr { font-size: 10px; color: var(--muted); font-weight: 500; }
+.badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 10px; font-size: 10px; font-weight: 700; }
+.badge-high { background: var(--gap-bg); color: var(--red); }
+.badge-med  { background: var(--part-bg); color: #E65100; }
+.badge-low  { background: var(--ok-bg); color: var(--ok-fg); }
+.gap-tag { display: inline-block; background: var(--warm); color: var(--dark); border-radius: 3px; padding: 2px 6px; margin: 2px 2px 2px 0; font-size: 10px; font-weight: 600; }
+.gap-tag.critical { background: var(--gap-bg); color: var(--red); }
+.notes-cell { position: relative; }
+.note-text { font-size: 11px; color: var(--dark); font-style: italic; }
+.note-edit { display: none; width: 100%; font-family: 'Manrope', sans-serif; font-size: 11px; border: 1px solid var(--blue); border-radius: 3px; padding: 4px 6px; outline: none; resize: none; }
+.edit-btn { font-size: 10px; color: var(--blue); cursor: pointer; font-weight: 600; white-space: nowrap; margin-left: 4px; }
+.edit-btn:hover { text-decoration: underline; }
+.owner-select { font-family: 'Manrope', sans-serif; font-size: 11px; border: 1px solid var(--divider); border-radius: 4px; padding: 3px 6px; background: var(--white); color: var(--dark); cursor: pointer; }
+
+/* ── FEATURE TABLE ── */
+.ft-table { width: 100%; border-collapse: collapse; }
+.ft-table th { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; background: var(--dark); color: var(--white); padding: 10px 14px; text-align: left; }
+.ft-table td { font-size: 12px; padding: 9px 14px; border-bottom: 1px solid var(--beige); }
+.ft-table tr:hover td { background: var(--beige); }
+.adoption-bar { width: 80px; height: 8px; background: var(--warm); border-radius: 4px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 6px; }
+.adoption-fill { height: 100%; border-radius: 4px; background: var(--blue); }
+.adoption-fill.low { background: var(--red); }
+.adoption-fill.mid { background: #F9A825; }
+.partner-list { font-size: 10px; color: var(--dark); }
+.tier-pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 700; }
+.tier1-pill { background: var(--gap-bg); color: var(--red); }
+.tier2-pill { background: var(--part-bg); color: #E65100; }
+.tier3-pill { background: var(--ok-bg); color: var(--ok-fg); }
+
+/* ── FILTER BAR ── */
+.filter-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+.filter-bar label { font-size: 11px; font-weight: 600; color: var(--dark); }
+.filter-select { font-family: 'Manrope', sans-serif; font-size: 11px; padding: 5px 10px; border: 1px solid var(--divider); border-radius: 4px; background: var(--white); color: var(--dark); cursor: pointer; }
+.filter-sep { width: 1px; height: 20px; background: var(--divider); }
+.search-box { font-family: 'Manrope', sans-serif; font-size: 11px; padding: 5px 10px; border: 1px solid var(--divider); border-radius: 4px; width: 180px; outline: none; }
+.search-box:focus { border-color: var(--blue); }
+
+/* ── LEGEND ── */
+.legend { display: flex; align-items: center; gap: 16px; font-size: 10px; }
+.legend-item { display: flex; align-items: center; gap: 5px; font-weight: 600; }
+.legend-dot { width: 12px; height: 12px; border-radius: 2px; }
+
+/* ── FOOTER ── */
+.page-footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--divider); display: flex; justify-content: space-between; align-items: center; }
+.footer-text { font-size: 10px; color: var(--muted); font-weight: 600; letter-spacing: .04em; }
+
+/* ── TOAST ── */
+.toast { position: fixed; bottom: 24px; right: 24px; background: var(--dark); color: var(--white); padding: 10px 18px; border-radius: 5px; font-size: 12px; font-weight: 600; opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; pointer-events: none; z-index: 999; }
+.toast.show { opacity: 1; transform: translateY(0); }
+
+/* ── PRINT ── */
+@media print {
+  .nav-actions, .nav-tabs, .filter-bar, .edit-btn, .owner-select, .btn { display: none !important; }
+  .view { display: block !important; padding: 8px 0; }
+  .panel { border: 1px solid #ccc; page-break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-brand">
+    <div class="accent"></div>
+    <div class="nav-brand-text">
+      <div class="nav-brand-title">Implementation Gap Analysis</div>
+      <div class="nav-brand-sub">Top 30 partners by ARR · June 25, 2026</div>
+    </div>
+  </div>
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="showView('overview', this)">Overview <span class="count" id="tc-overview"></span></div>
+    <div class="nav-tab" onclick="showView('heatmap', this)">Feature Heatmap</div>
+    <div class="nav-tab" onclick="showView('priority', this)">Priority Targets <span class="count" id="tc-priority"></span></div>
+    <div class="nav-tab" onclick="showView('features', this)">By Feature <span class="count" id="tc-features"></span></div>
+  </div>
+  <div class="nav-actions">
+    <button class="btn btn-ghost" onclick="exportCSV()">↓ Export CSV</button>
+    <button class="btn btn-primary" onclick="window.print()">Print / PDF</button>
+  </div>
+</nav>
+
+<!-- OVERVIEW -->
+<div id="view-overview" class="view active">
+  <div class="kpi-strip" id="kpiStrip"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Total gaps by partner</div>
+          <div class="panel-sub">Core features only (Tier 1 + 2) · sorted by gap count</div>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#EA2C00"></div>6+ gaps</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#D4621A"></div>4–5</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#76A8F4"></div>1–3</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#B0A89F"></div>0</div>
+        </div>
+      </div>
+      <div class="panel-body" id="gapBars"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Weighted implementation debt score</div>
+          <div class="panel-sub">Tier-1 gaps count 2× · sorted by score · months live shown</div>
+        </div>
+      </div>
+      <div class="panel-body" id="weightedBars"></div>
+    </div>
+  </div>
+</div>
+
+<!-- HEATMAP -->
+<div id="view-heatmap" class="view">
+  <div class="panel">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title">Implementation status — all 2b features</div>
+        <div class="panel-sub">Partners sorted by gap count · Tier-1 features shaded darker in header</div>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--ok-bg);border:1px solid var(--ok-fg)"></div>Live</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--gap-bg);border:1px solid var(--red)"></div>Gap</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--part-bg);border:1px solid var(--part-fg)"></div>Partial</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--na-bg);border:1px solid #ccc"></div>N/A</div>
+      </div>
+    </div>
+    <div class="panel-body" style="padding:0">
+      <div class="hm-scroll">
+        <table class="hm-table" id="heatmapTable"></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PRIORITY TARGETS -->
+<div id="view-priority" class="view">
+  <div class="filter-bar">
+    <label>Priority</label>
+    <select class="filter-select" onchange="filterPriority()" id="priFilter">
+      <option value="all">All partners</option>
+      <option value="HIGH">High only</option>
+      <option value="MEDIUM">Medium only</option>
+      <option value="LOW">Low only</option>
+    </select>
+    <div class="filter-sep"></div>
+    <label>Owner</label>
+    <select class="filter-select" onchange="filterPriority()" id="ownerFilter">
+      <option value="all">All owners</option>
+    </select>
+    <div class="filter-sep"></div>
+    <input class="search-box" type="text" placeholder="Search partners…" oninput="filterPriority()" id="partnerSearch">
+  </div>
+  <div class="panel" style="overflow:hidden">
+    <table class="pt-table" id="priorityTable">
+      <thead><tr>
+        <th style="width:30px">#</th>
+        <th>Partner</th>
+        <th style="width:70px">ARR</th>
+        <th style="width:70px">Tenure</th>
+        <th style="width:50px">Gaps</th>
+        <th style="width:70px">Score</th>
+        <th style="width:80px">Priority</th>
+        <th>Key gaps</th>
+        <th>Owner</th>
+        <th style="min-width:200px">Notes</th>
+      </tr></thead>
+      <tbody id="priorityBody"></tbody>
+    </table>
+  </div>
+  <div class="page-footer">
+    <div class="footer-text">ABRIDGE · CONFIDENTIAL & PROPRIETARY</div>
+    <div style="font-size:10px;color:var(--muted)">Notes and owners are saved in your browser · Last updated: <span id="lastSaved">—</span></div>
+  </div>
+</div>
+
+<!-- BY FEATURE -->
+<div id="view-features" class="view">
+  <div class="filter-bar">
+    <label>Tier</label>
+    <select class="filter-select" onchange="filterFeatures()" id="tierFilter">
+      <option value="all">All tiers</option>
+      <option value="1">Tier 1 — Critical</option>
+      <option value="2">Tier 2 — Important</option>
+      <option value="3">Tier 3</option>
+    </select>
+    <div class="filter-sep"></div>
+    <label>Sort</label>
+    <select class="filter-select" onchange="filterFeatures()" id="featSort">
+      <option value="gaps">Most gaps</option>
+      <option value="adoption">Lowest adoption</option>
+      <option value="tier">By tier</option>
+    </select>
+  </div>
+  <div class="panel" style="overflow:hidden">
+    <table class="ft-table">
+      <thead><tr>
+        <th>Feature</th>
+        <th style="width:80px">Tier</th>
+        <th style="width:50px">Live</th>
+        <th style="width:60px">Partial</th>
+        <th style="width:50px">Gap</th>
+        <th style="width:130px">Adoption</th>
+        <th>Partners with gap</th>
+      </tr></thead>
+      <tbody id="featureBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const PARTNERS = [
+  "Kaiser Permanente","Sutter Health","Corewell Health","Oak Street Health","UPMC",
+  "Mayo Clinic Health System","UCHealth","HealthPartners","OCHIN","Memorial Sloan Kettering",
+  "UNC Health","Prisma Health","Duke Health","CHRISTUS Health","BJC HealthCare",
+  "Geisinger","Northwell Health","UW Health","Endeavor Health","MaineHealth",
+  "WVU Medicine","Baylor Scott & White Health","Inova","Deaconess Health System",
+  "Northwestern Medicine","UKHS","Humana","UT MD Anderson","Yale New Haven Health","Johns Hopkins"
+];
+const ARR_RANK    = [1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31];
+const MONTHS_LIVE = [29,28,34,23,30,35,20,19,16,28,23,24,21,29,25,21,7,25,24,22,13,9,25,25,12,42,24,30,29,27];
+
+// v = yes|no|partial|na
+const FEATURES = [
+  { name:"EVSA v3.4+",            tier:1, v:['yes','yes','partial','yes','yes','yes','yes','yes','yes','na','partial','yes','no','yes','partial','partial','partial','yes','yes','yes','partial','yes','yes','yes','yes','partial','na','yes','yes','yes'] },
+  { name:"Abridge+ EVSA",         tier:1, v:['yes','no','yes','na','yes','no','yes','no','no','no','partial','yes','no','no','no','no','no','no','no','yes','yes','yes','yes','no','yes','partial','na','no','no','no'] },
+  { name:"SMART on FHIR v1.3+",   tier:1, v:['no','partial','yes','no','no','no','no','yes','yes','na','no','no','yes','partial','partial','no','no','no','no','yes','no','no','yes','yes','no','yes','na','no','yes','yes'] },
+  { name:"CDS enabled",           tier:1, v:['yes','yes','yes','no','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','no','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes'] },
+  { name:"Inside iOS",            tier:1, v:['yes','yes','yes','yes','yes','yes','yes','yes','no','no','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','no','no','yes','yes','yes'] },
+  { name:"Native Web Recorder",   tier:1, v:['yes','yes','yes','yes','yes','yes','yes','yes','yes','no','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','no','yes','yes','yes'] },
+  { name:"Enterprise Portal",     tier:1, v:['yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','no','no','yes','yes','yes','yes'] },
+  { name:"SSO",                   tier:1, v:['yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','no','no','yes','yes','yes','yes'] },
+  { name:"Inside Android",        tier:2, v:['yes','yes','yes','no','yes','no','yes','yes','yes','no','yes','no','yes','yes','no','yes','yes','no','no','yes','yes','no','yes','yes','no','yes','no','no','yes','yes'] },
+  { name:"Nebula",                tier:2, v:['no','partial','partial','no','no','yes','yes','no','na','na','yes','yes','partial','no','yes','yes','yes','no','no','yes','yes','yes','yes','yes','no','yes','na','no','yes','yes'] },
+  { name:"Care Setting — ED",     tier:2, v:['yes','yes','yes','no','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','no','yes','yes','yes','yes','yes','yes','yes','yes','yes','no','yes','no','yes','yes','yes'] },
+  { name:"Care Setting — IP",     tier:2, v:['yes','yes','yes','no','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','no','yes','no','no','yes','yes','yes','yes','yes','yes','no','yes','no','yes','yes','yes'] },
+  { name:"Pinned Tab",            tier:2, v:['yes','yes','yes','na','yes','yes','yes','yes','yes','no','yes','yes','yes','yes','yes','yes','na','no','yes','yes','yes','yes','yes','yes','yes','yes','na','yes','yes','yes'] },
+  { name:"Integrated PVS",        tier:2, v:['yes','yes','yes','yes','yes','no','yes','yes','yes','no','yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','no','yes','yes','yes','yes','yes','no','no','yes','yes'] },
+  { name:"Orders — Inside",       tier:2, v:['no','yes','yes','yes','no','no','no','no','yes','no','yes','yes','no','yes','no','yes','no','no','no','yes','yes','no','yes','yes','no','yes','no','no','yes','yes'] },
+  { name:"Orders — View Only",    tier:2, v:['yes','no','yes','yes','no','no','no','no','yes','no','yes','no','no','no','no','no','no','no','no','no','no','no','no','no','no','no','yes','no','no','yes'] },
+  { name:"Direct-to-Clinician",   tier:3, v:['no','yes','yes','no','no','no','na','no','na','no','na','yes','no','yes','no','yes','no','na','no','na','no','na','yes','yes','na','no','yes','no','no','no'] },
+];
+
+const CORE = FEATURES.map((_,i) => i).filter(i => FEATURES[i].tier <= 2);
+
+function gapCount(pi) {
+  return CORE.reduce((a,fi) => {
+    const v = FEATURES[fi].v[pi];
+    return a + (v==='no' ? 1 : v==='partial' ? 0.5 : 0);
+  }, 0);
+}
+function weightedGap(pi) {
+  return FEATURES.reduce((a,f,fi) => {
+    if (f.tier===3) return a;
+    const v = f.v[pi]; const w = f.tier===1 ? 2 : 1;
+    return a + (v==='no' ? w : v==='partial' ? w*0.5 : 0);
+  }, 0);
+}
+
+const PDATA = PARTNERS.map((name,i) => ({
+  name, arr: ARR_RANK[i], months: MONTHS_LIVE[i],
+  gaps: gapCount(i), score: weightedGap(i),
+  gapNames: FEATURES.filter((f,fi) => f.tier<=2 && f.v[i]==='no').map(f=>f.name),
+  critGapNames: FEATURES.filter((f,fi) => f.tier===1 && f.v[i]==='no').map(f=>f.name),
+  partialNames: FEATURES.filter((f,fi) => f.tier<=2 && f.v[i]==='partial').map(f=>f.name),
+}));
+
+// ── STORAGE ───────────────────────────────────────────────────────────────────
+function loadNotes() {
+  try { return JSON.parse(localStorage.getItem('abridge_notes') || '{}'); } catch { return {}; }
+}
+function saveNotes(notes) {
+  try {
+    localStorage.setItem('abridge_notes', JSON.stringify(notes));
+    localStorage.setItem('abridge_notes_ts', new Date().toLocaleString());
+    updateLastSaved();
+  } catch(e) {}
+}
+function loadOwners() {
+  try { return JSON.parse(localStorage.getItem('abridge_owners') || '{}'); } catch { return {}; }
+}
+function saveOwners(owners) {
+  try { localStorage.setItem('abridge_owners', JSON.stringify(owners)); } catch(e) {}
+}
+function updateLastSaved() {
+  const el = document.getElementById('lastSaved');
+  if (el) el.textContent = localStorage.getItem('abridge_notes_ts') || '—';
+}
+
+const TEAM = ['—','Alex','Katie B','Patricia','Tony','Kat','Pauline','Marc','Zed','TBD'];
+
+// ── KPI ───────────────────────────────────────────────────────────────────────
+function buildKPIs() {
+  const total = PDATA.reduce((a,p)=>a+p.gapNames.length,0);
+  const crit  = PDATA.reduce((a,p)=>a+p.critGapNames.length,0);
+  const high  = PDATA.filter(p=>p.gaps>=4).length;
+  const smart = PARTNERS.filter((_,i)=>FEATURES[2].v[i]==='no').length;
+  const evsa  = PARTNERS.filter((_,i)=>FEATURES[0].v[i]==='no').length;
+  document.getElementById('kpiStrip').innerHTML = `
+    <div class="kpi alert"><div class="kpi-num">${total}</div><div class="kpi-label">Total core gaps</div><div class="kpi-sub">Across all Tier 1–2 features</div></div>
+    <div class="kpi alert"><div class="kpi-num">${crit}</div><div class="kpi-label">Tier-1 critical gaps</div><div class="kpi-sub">Highest implementation priority</div></div>
+    <div class="kpi warn"><div class="kpi-num">${high}</div><div class="kpi-label">Partners with 4+ gaps</div><div class="kpi-sub">Re-impl candidates</div></div>
+    <div class="kpi warn"><div class="kpi-num">${smart}</div><div class="kpi-label">On SMART &lt; 1.3</div><div class="kpi-sub">Blocking advanced features</div></div>
+    <div class="kpi ok"><div class="kpi-num">${evsa}</div><div class="kpi-label">On outdated EVSA</div><div class="kpi-sub">Missing latest model improvements</div></div>
+  `;
+  document.getElementById('tc-overview').textContent = total + ' gaps';
+  document.getElementById('tc-priority').textContent = high + ' high';
+  document.getElementById('tc-features').textContent = FEATURES.length;
+}
+
+// ── BARS ──────────────────────────────────────────────────────────────────────
+function barColor(n, max) {
+  const r = n/max;
+  if (r >= .75) return '#EA2C00';
+  if (r >= .50) return '#D4621A';
+  if (r >= .20) return '#76A8F4';
+  return '#B0A89F';
+}
+
+function buildBars() {
+  const sg = [...PDATA].sort((a,b)=>b.gaps-a.gaps);
+  const sw = [...PDATA].sort((a,b)=>b.score-a.score);
+  const mg = Math.max(...sg.map(p=>p.gaps));
+  const mw = Math.max(...sw.map(p=>p.score));
+
+  document.getElementById('gapBars').innerHTML = sg.map(p => {
+    const pct = mg ? (p.gaps/mg*100).toFixed(1) : 0;
+    const c = barColor(p.gaps, mg);
+    return `<div class="bar-row">
+      <div class="bar-name">${p.name}<span class="bar-rank">#${p.arr}</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${c};">${p.gaps > 0 ? p.gaps : ''}</div></div>
+      <div class="bar-val" style="color:${c}">${p.gaps}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('weightedBars').innerHTML = sw.map(p => {
+    const pct = mw ? (p.score/mw*100).toFixed(1) : 0;
+    const c = barColor(p.score, mw);
+    return `<div class="bar-row">
+      <div class="bar-name">${p.name}<span class="bar-rank">#${p.arr}</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${c};">${p.score > 0 ? p.score : ''}</div></div>
+      <div class="bar-val" style="color:${c}">${p.score}</div>
+      <div class="bar-months">${p.months}mo</div>
+    </div>`;
+  }).join('');
+}
+
+// ── HEATMAP ───────────────────────────────────────────────────────────────────
+function buildHeatmap() {
+  const sorted = [...PDATA].sort((a,b)=>b.gaps-a.gaps);
+  const tierClass = t => t===1 ? 'tier1' : t===2 ? 'tier2' : 'tier3';
+
+  let html = `<thead><tr><th class="sticky-col">Partner</th>`;
+  FEATURES.forEach(f => {
+    html += `<th class="${tierClass(f.tier)}" title="Tier ${f.tier}: ${f.name}">${f.name}</th>`;
+  });
+  html += `<th style="background:#2a2520">Gaps</th></tr></thead><tbody>`;
+
+  sorted.forEach(p => {
+    const pi = PARTNERS.indexOf(p.name);
+    html += `<tr><td class="sticky-col">${p.name} <span style="color:var(--muted);font-size:10px;font-weight:500">#${p.arr}</span></td>`;
+    FEATURES.forEach(f => {
+      const v = f.v[pi];
+      const label = v==='yes' ? '✓' : v==='no' ? '✗' : v==='partial' ? '~' : '—';
+      html += `<td class="cell-${v}" title="${f.name}: ${v}">${label}</td>`;
+    });
+    html += `<td style="text-align:center"><span class="hm-gap-badge">${p.gaps}</span></td></tr>`;
+  });
+  html += `</tbody>`;
+  document.getElementById('heatmapTable').innerHTML = html;
+}
+
+// ── PRIORITY TABLE ────────────────────────────────────────────────────────────
+let PRIORITY_ROWS = [];
+
+function buildPriority() {
+  PRIORITY_ROWS = [...PDATA].sort((a,b)=>b.score-a.score || a.arr-b.arr);
+  const owners = loadOwners();
+  // unique owners for filter
+  const ownerSet = new Set(Object.values(owners).filter(Boolean));
+  const ownerFilter = document.getElementById('ownerFilter');
+  const existing = Array.from(ownerFilter.options).map(o=>o.value);
+  TEAM.forEach(t => {
+    if (!existing.includes(t)) {
+      const opt = document.createElement('option'); opt.value=t; opt.textContent=t;
+      ownerFilter.appendChild(opt);
+    }
+  });
+  renderPriorityTable(PRIORITY_ROWS);
+}
+
+function renderPriorityTable(rows) {
+  const notes = loadNotes();
+  const owners = loadOwners();
+  let html = '';
+  rows.forEach((p, i) => {
+    const real_i = PRIORITY_ROWS.indexOf(p);
+    const pri = p.score>=10 ? ['HIGH','badge-high'] : p.score>=5 ? ['MEDIUM','badge-med'] : ['LOW','badge-low'];
+    const note = notes[p.name] || '';
+    const owner = owners[p.name] || '';
+    const gapTags = [
+      ...p.critGapNames.map(g=>`<span class="gap-tag critical">${g}</span>`),
+      ...p.gapNames.filter(g=>!p.critGapNames.includes(g)).map(g=>`<span class="gap-tag">${g}</span>`)
+    ].join('');
+    const ownerOpts = TEAM.map(t=>`<option value="${t}" ${t===owner?'selected':''}>${t}</option>`).join('');
+    html += `<tr data-partner="${p.name}" data-priority="${pri[0]}" data-owner="${owner}">
+      <td class="pt-rank">${real_i+1}</td>
+      <td><div class="pt-partner">${p.name}</div><div class="pt-arr">ARR #${p.arr}</div></td>
+      <td style="text-align:center;font-weight:700">#${p.arr}</td>
+      <td style="text-align:center;color:var(--dark)">${p.months}mo</td>
+      <td style="text-align:center;font-weight:800;color:${p.gaps>=4?'var(--red)':'var(--dark)'}">${p.gaps}</td>
+      <td style="text-align:center;font-weight:800">${p.score}</td>
+      <td><span class="badge ${pri[1]}">${pri[0]}</span></td>
+      <td>${gapTags || '<span style="color:var(--muted);font-size:10px">No core gaps</span>'}</td>
+      <td>
+        <select class="owner-select" onchange="saveOwner('${p.name}', this.value)">${ownerOpts}</select>
+      </td>
+      <td class="notes-cell">
+        <span class="note-text" id="note-text-${real_i}">${note || '<span style="color:var(--muted)">Add a note…</span>'}</span>
+        <span class="edit-btn" onclick="editNote(${real_i}, '${p.name}')">edit</span>
+        <textarea class="note-edit" id="note-edit-${real_i}" rows="2"
+          onblur="saveNote(${real_i}, '${p.name}', this.value)"
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();saveNote(${real_i},'${p.name}',this.value)}"
+          >${note}</textarea>
+      </td>
+    </tr>`;
+  });
+  document.getElementById('priorityBody').innerHTML = html;
+  updateLastSaved();
+}
+
+function filterPriority() {
+  const pri = document.getElementById('priFilter').value;
+  const own = document.getElementById('ownerFilter').value;
+  const q = document.getElementById('partnerSearch').value.toLowerCase();
+  const rows = PRIORITY_ROWS.filter(p => {
+    const priLabel = p.score>=10 ? 'HIGH' : p.score>=5 ? 'MEDIUM' : 'LOW';
+    const owner = loadOwners()[p.name] || '—';
+    if (pri !== 'all' && priLabel !== pri) return false;
+    if (own !== 'all' && owner !== own) return false;
+    if (q && !p.name.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  renderPriorityTable(rows);
+}
+
+function editNote(i, name) {
+  document.getElementById(`note-text-${i}`).style.display = 'none';
+  const ta = document.getElementById(`note-edit-${i}`);
+  ta.style.display = 'block';
+  ta.focus();
+}
+function saveNote(i, name, val) {
+  const notes = loadNotes();
+  notes[name] = val.trim();
+  saveNotes(notes);
+  const span = document.getElementById(`note-text-${i}`);
+  span.innerHTML = val.trim() || '<span style="color:var(--muted)">Add a note…</span>';
+  span.style.display = '';
+  document.getElementById(`note-edit-${i}`).style.display = 'none';
+  showToast('Note saved');
+}
+function saveOwner(name, val) {
+  const owners = loadOwners();
+  owners[name] = val;
+  saveOwners(owners);
+  showToast('Owner updated');
+}
+
+// ── FEATURE TABLE ─────────────────────────────────────────────────────────────
+function buildFeatures() { filterFeatures(); }
+
+function filterFeatures() {
+  const tier = document.getElementById('tierFilter').value;
+  const sort = document.getElementById('featSort').value;
+  let rows = FEATURES.map((f,fi) => {
+    const live = f.v.filter(v=>v==='yes').length;
+    const partial = f.v.filter(v=>v==='partial').length;
+    const no = f.v.filter(v=>v==='no').length;
+    const applicable = f.v.filter(v=>v!=='na').length;
+    const pct = applicable ? (live/applicable*100) : 0;
+    const gapPartners = PARTNERS.filter((_,pi)=>f.v[pi]==='no');
+    return { ...f, fi, live, partial, no, applicable, pct, gapPartners };
+  });
+  if (tier !== 'all') rows = rows.filter(r=>r.tier===+tier);
+  if (sort==='gaps') rows.sort((a,b)=>b.no-a.no);
+  else if (sort==='adoption') rows.sort((a,b)=>a.pct-b.pct);
+  else rows.sort((a,b)=>a.tier-b.tier||b.no-a.no);
+
+  const tierPill = t => t===1 ? '<span class="tier-pill tier1-pill">Tier 1 — Critical</span>'
+                       : t===2 ? '<span class="tier-pill tier2-pill">Tier 2 — Important</span>'
+                       : '<span class="tier-pill tier3-pill">Tier 3</span>';
+  const fillClass = pct => pct < 50 ? 'low' : pct < 75 ? 'mid' : '';
+
+  document.getElementById('featureBody').innerHTML = rows.map(r => `
+    <tr>
+      <td style="font-weight:700">${r.name}</td>
+      <td>${tierPill(r.tier)}</td>
+      <td style="text-align:center;font-weight:700;color:var(--ok-fg)">${r.live}</td>
+      <td style="text-align:center;font-weight:700;color:var(--part-fg)">${r.partial}</td>
+      <td style="text-align:center;font-weight:700;color:var(--red)">${r.no}</td>
+      <td>
+        <div style="display:flex;align-items:center">
+          <div class="adoption-bar"><div class="adoption-fill ${fillClass(r.pct)}" style="width:${r.pct.toFixed(0)}%"></div></div>
+          <span style="font-size:11px;font-weight:700">${r.pct.toFixed(0)}%</span>
+        </div>
+      </td>
+      <td class="partner-list">${r.gapPartners.join(' · ') || '—'}</td>
+    </tr>
+  `).join('');
+}
+
+// ── EXPORT CSV ────────────────────────────────────────────────────────────────
+function exportCSV() {
+  const notes = loadNotes(); const owners = loadOwners();
+  const header = ['Partner','ARR Rank','Months Live','Gap Count','Weighted Score','Priority','Owner','Notes',
+    ...FEATURES.map(f=>f.name)].join(',');
+  const rows = PRIORITY_ROWS.map(p => {
+    const pi = PARTNERS.indexOf(p.name);
+    const pri = p.score>=10?'HIGH':p.score>=5?'MEDIUM':'LOW';
+    const vals = FEATURES.map(f => f.v[pi]);
+    return [`"${p.name}"`, p.arr, p.months, p.gaps, p.score, pri,
+      `"${owners[p.name]||''}"`, `"${(notes[p.name]||'').replace(/"/g,'""')}"`,
+      ...vals].join(',');
+  });
+  const csv = [header, ...rows].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
+  a.download = `abridge-impl-gaps-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  showToast('CSV exported');
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────────────────
+function showView(name, tab) {
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  if (tab) tab.classList.add('active');
+  if (name==='priority') buildPriority();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2000);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+buildKPIs();
+buildBars();
+buildHeatmap();
+buildFeatures();
+updateLastSaved();
+</script>
+</body>
+</html>
